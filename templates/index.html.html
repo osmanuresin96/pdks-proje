@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personel Devam Kontrol Sistemi (PDKS)</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 40px; background-color: #f5f7fb; color: #333; }
+        h2, h3 { color: #2c3e50; }
+        table { border-collapse: collapse; width: 100%; margin-top: 20px; background: white; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border-radius: 5px; overflow: hidden; }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #edf2f7; }
+        th { background-color: #4a5568; color: white; font-weight: 600; }
+        tr:hover { background-color: #f8fafc; }
+        .form-container { margin-bottom: 30px; padding: 25px; background-color: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        input[type="text"], select { padding: 10px; margin-right: 10px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 14px; width: 200px; }
+        button { padding: 10px 20px; background-color: #3182ce; color: white; border: none; border-radius: 4px; font-size: 14px; cursor: pointer; transition: background 0.2s; }
+        button:hover { background-color: #2b6cb0; }
+    </style>
+</head>
+<body>
+
+    <h2>🏢 Personel Devam Kontrol Sistemi</h2>
+    
+    <div class="form-container">
+        <form action="/islem" method="POST">
+            <input type="text" name="personel_adi" placeholder="Personel Adı Soyadı" required autocomplete="off">
+            <select name="islem_tipi">
+                <option value="Giriş">🟢 Giriş Yap</option>
+                <option value="Çıkış">🔴 Çıkış Yap</option>
+            </select>
+            <button type="submit">Sisteme Kaydet</button>
+        </form>
+    </div>
+
+    <h3>🕒 Son Hareketler</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Kayıt No</th>
+                <th>Personel Adı</th>
+                <th>İşlem Tipi</th>
+                <th>Tarih ve Saat</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for kayit in kayitlar %}
+            <tr>
+                <td>{{ kayit[0] }}</td>
+                <td>{{ kayit[1] }}</td>
+                <td><strong>{{ kayit[2] }}</strong></td>
+                <td>{{ kayit[3] }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+</body>
+</html>

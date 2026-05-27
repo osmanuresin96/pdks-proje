@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Profesyonel PDKS - İK Yönetimi</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; margin: 40px; background-color: #f5f7fb; color: #333; }
+        table { border-collapse: collapse; width: 100%; margin-top: 20px; background: white; font-size: 14px; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #2c3e50; color: white; }
+        .kutu { margin-bottom: 20px; padding: 20px; background-color: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        input, select { padding: 8px; margin-right: 5px; border: 1px solid #cbd5e1; border-radius: 4px; }
+        button { padding: 10px 15px; background-color: #3182ce; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .btn-excel { background-color: #27ae60; }
+        .btn-cikis { background-color: #e74c3c; float: right; }
+        .flex-container { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;}
+        .login-container { max-width: 400px; margin: 100px auto; text-align: center; }
+        .mesaj { color: #27ae60; font-weight: bold; margin-bottom: 15px; }
+        .hata { color: #e74c3c; font-weight: bold; margin-bottom: 15px; }
+        h4 { margin-top: 0; color: #7f8c8d; }
+    </style>
+</head>
+<body>
+    <h2>🏢 Personel Devam Kontrol Sistemi</h2>
+
+    {% if not session.logged_in %}
+    <div class="kutu login-container">
+        <h3>Yönetici Girişi</h3>
+        <form action="/login" method="POST">
+            <input type="text" name="kullanici_adi" placeholder="Kullanıcı Adı" required style="width: 80%; margin-bottom: 15px;"><br>
+            <input type="password" name="sifre" placeholder="Şifre" required style="width: 80%; margin-bottom: 15px;"><br>
+            <button type="submit" style="width: 85%;">Giriş Yap</button>
+        </form>
+    </div>
+
+    {% else %}
+    
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <div class="kutu mesaj">{{ messages[0] }}</div>
+      {% endif %}
+    {% endwith %}
+
+    <div class="kutu">
+        <h4>1. Yeni Personel Tanımla (Maaş ve Mesai Ayarları)</h4>
+        <form action="/personel_ekle" method="POST" class="flex-container">
+            <input type="text" name="personel_adi" placeholder="Personel Adı Soyadı" required>
+            <input type="number" name="maas" placeholder="Aylık Maaş (TL)" required>
+            <input type="time" name="mesai_baslangic" value="08:00" required title="Mesai Başlangıç">
+            <input type="time" name="mesai_bitis" value="18:00" required title="Mesai Bitiş">
+            <button type="submit" style="background-color: #8e44ad;">Personeli Sisteme Kaydet</button>
+        </form>
+    </div>
+
+    <div class="kutu flex-container">
+        <form action="/islem" method="POST" style="flex-grow: 1;">
+            <h4>2. Günlük Giriş / Çıkış İşlemi</h4>
+            <select name="personel_id" required>
+                <option value="">-- Personel Seçin --</option>
+                {% for p in personeller %}
+                <option value="{{ p[0] }}">{{ p[1] }}</option>
+                {% endfor %}
+            </select>
+            <select name="islem_tipi">
+                <option value="Giriş">🟢 Giriş Yap</option>
+                <option value="Çıkış">🔴 Çıkış Yap</option>
+            </select>
+            <button type="submit">Hareketi Kaydet</button>
+        </form>
+        <a href="/logout"><button class="btn-cikis">Güvenli Çıkış</button></a>
+    </div>
+
+    <div class="kutu flex-container">
+        <form action="/" method="GET">
+            <input type="text" name="arama" placeholder="İsime göre filtrele..." value="{{ aranan_kelime }}">
+            <button type="submit" style="background-color: #f39c12;">Filtrele</button>
+            <a href="/" style="margin-left: 10px; color: #e74c3c; text-decoration: none;">Temizle</a>
+        </form>
+        <button class="btn-excel" onclick="exceleAktar()">📊 Excel'e Aktar</button>
+    </div>
+
+    <h3>🕒 Detaylı Hareket ve Mesai Raporu</h3>
+    <table id="raporTablosu">
+        <tr>
+            <th>Kayıt No</th>
+            <th>Personel Adı</th>
+            <th>İşlem Tipi</th>
+            <th>Tarih ve Saat</th>
+            <th>Fazla Mesai (Saat)</th>
+            <th>Mesai Kazancı (TL)</th>
+        </tr>
+        {% for kayit in kayitlar %}
+        <tr>
+            <td>{{ kayit[0] }}</td>
+            <td>{{ kayit[1] }}</td>
+            <td><strong>{{ kayit[2] }}</strong></td>
+            <td>{{ kayit[3] }}</td>
+            <td style="color: {% if kayit[4] > 0 %}#e67e22; font-weight:bold;{% else %}#7f8c8d{% endif %}">{{ kayit[4] }}</td>
+            <td style="color: {% if kayit[5] > 0 %}#27ae60; font-weight:bold;{% else %}#7f8c8d{% endif %}">{{ kayit[5] }} ₺</td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    <script>
+        function exceleAktar() {
+            var csv = [];
+            var rows = document.querySelectorAll("table tr");
+            for (var i = 0; i < rows.length; i++) {
+                var row = [], cols = rows[i].querySelectorAll("td, th");
+                for (var j = 0; j < cols.length; j++) row.push(cols[j].innerText.replace(' ₺', ''));
+                csv.push(row.join(";"));
+            }
+            var csvContent = "\uFEFF" + csv.join("\n");
+            var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            var link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = "Detayli_PDKS_Raporu.csv";
+            link.click();
+        }
+    </script>
+    {% endif %}
+</body>
+</html>
